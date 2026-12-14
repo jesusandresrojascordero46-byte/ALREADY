@@ -48,7 +48,7 @@
 
   const feedback = section.querySelector("#ya-feedback");
   const likeButton = section.querySelector("#ya-like");
-  const likeCount = section.querySelector("#ya-like-count");
+  let likeCount = section.querySelector("#ya-like-count");
   const viewCount = section.querySelector("#ya-views");
   const commentList = section.querySelector("#ya-comment-list");
   const form = section.querySelector("#ya-comment-form");
@@ -103,6 +103,7 @@
       localStorage.setItem(likedKey, "1");
       likeButton.classList.add("is-liked");
       likeButton.innerHTML = "♥ Te gusta <span id='ya-like-count'>" + (Number(likeCount.textContent) + (error ? 0 : 1)) + "</span>";
+      likeCount = section.querySelector("#ya-like-count");
       message("Tu Me gusta quedó registrado.");
       await refreshLikes(client);
     });
@@ -149,6 +150,7 @@
     if (localStorage.getItem(likedKey)) {
       likeButton.classList.add("is-liked");
       likeButton.innerHTML = "♥ Te gusta <span id='ya-like-count'>" + (count || 0) + "</span>";
+      likeCount = section.querySelector("#ya-like-count");
     }
   }
 
