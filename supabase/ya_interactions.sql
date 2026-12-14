@@ -86,3 +86,53 @@ grant select, insert on public.article_comments to anon, authenticated;
 grant usage, select on sequence public.article_likes_id_seq to anon, authenticated;
 grant usage, select on sequence public.article_comments_id_seq to anon, authenticated;
 grant execute on function public.register_article_view(text, uuid) to anon, authenticated;
+
+-- Endurecimiento de permisos:
+-- Los visitantes solo pueden consultar/insertar likes y comentarios.
+-- No pueden editar, borrar ni administrar tablas o secuencias.
+revoke all privileges on table public.article_likes, public.article_comments, public.article_views
+  from anon, authenticated, public;
+grant select, insert on table public.article_likes, public.article_comments
+  to anon, authenticated;
+grant usage, select on sequence public.article_likes_id_seq, public.article_comments_id_seq
+  to anon, authenticated;
+
+-- Funciones antiguas de toggle y consulta no se exponen:
+-- los likes se consultan/insertan directamente desde el cliente.
+revoke execute on function public.get_article_likes(text)
+  from public, anon, authenticated;
+revoke execute on function public.toggle_article_like(text, uuid)
+  from public, anon, authenticated;
+
+-- El registro de vistas necesita privilegios elevados solo para insertar
+-- y contar internamente. Se limita a visitantes no autenticados.
+create or replace function public.register_article_view(p_article_slug text, p_session_id uuid)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  total_views bigint;
+begin
+  if p_article_slug is null
+     or pg_catalog.char_length(p_article_slug) not between 1 and 180
+     or p_session_id is null then
+    raise exception 'Invalid view parameters';
+  end if;
+
+  insert into public.article_views (article_slug, session_id)
+  values (p_article_slug, p_session_id)
+  on conflict (article_slug, session_id) do nothing;
+
+  select pg_catalog.count(*) into total_views
+  from public.article_views
+  where article_slug = p_article_slug;
+
+  return total_views;
+end;
+$function$;
+
+revoke execute on function public.register_article_view(text, uuid)
+  from public, authenticated;
+grant execute on function public.register_article_view(text, uuid) to anon;
