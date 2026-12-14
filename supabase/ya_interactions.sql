@@ -99,10 +99,16 @@ grant usage, select on sequence public.article_likes_id_seq, public.article_comm
 
 -- Funciones antiguas de toggle y consulta no se exponen:
 -- los likes se consultan/insertan directamente desde el cliente.
-revoke execute on function public.get_article_likes(text)
-  from public, anon, authenticated;
-revoke execute on function public.toggle_article_like(text, uuid)
-  from public, anon, authenticated;
+do $
+begin
+  if to_regprocedure('public.get_article_likes(text)') is not null then
+    execute 'revoke execute on function public.get_article_likes(text) from public, anon, authenticated';
+  end if;
+  if to_regprocedure('public.toggle_article_like(text,uuid)') is not null then
+    execute 'revoke execute on function public.toggle_article_like(text, uuid) from public, anon, authenticated';
+  end if;
+end;
+$;
 
 -- El registro de vistas necesita privilegios elevados solo para insertar
 -- y contar internamente. Se limita a visitantes no autenticados.
